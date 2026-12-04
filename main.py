@@ -350,7 +350,11 @@ def predict(payload: PredictRequest):
     overall_percentage = round((total_score / 180.0) * 100.0, 1)
     backlogs = sum(1 for s in SUBJECTS if subjects_result[s]["score"] < 24.0)
     overall_status = get_status_label(total_score / 3.0)
-    target_goal = "Adaptive Goal" if is_auto else get_target_goal_label(manual_target)
+    if is_auto:
+        distinction_reached = all(subjects_result[s]["score"] >= 45.0 for s in SUBJECTS) or total_score >= 135.0
+        target_goal = "Goal Reached" if distinction_reached else "Adaptive Goal"
+    else:
+        target_goal = get_target_goal_label(manual_target)
 
     # Save to SQLite history
     conn = get_db_connection()
