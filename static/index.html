@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZCOER AIML — ETE Score Predictor &amp; Study Planner</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            page: '#F8F9FA',
+            forest: {
+              DEFAULT: '#1B4332',
+              hover: '#143326',
+              soft: '#ECF3EF',
+            },
+            slatebar: '#1E293B',
+            charcoal: '#111827',
+            coolgray: '#4B5563',
+            terracotta: {
+              DEFAULT: '#C85A32',
+              soft: '#FDF2EE',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8F9FA;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .editorial-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04), 0 1px 2px rgba(17, 24, 39, 0.02);
+    }
+
+    .editorial-input {
+      border-radius: 10px;
+      border: 1px solid #D1D5DB;
+      background-color: #FFFFFF;
+      color: #111827;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .editorial-input:focus {
+      outline: none;
+      border-color: #1B4332;
+      box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.12);
+    }
+
+    .btn-forest {
+      background-color: #1B4332;
+      color: #FFFFFF;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-forest:hover {
+      background-color: #143326;
+    }
+
+    .btn-forest:active {
+      transform: translateY(1px);
+    }
+
+    .btn-forest:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Clean custom range sliders */
+    input[type="range"].unit-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].unit-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1B4332;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"].unit-slider::-webkit-slider-thumb:hover {
+      background: #143326;
+      transform: scale(1.08);
+    }
+
+    input[type="range"].unit-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1B4332;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.25);
+      cursor: pointer;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-page text-charcoal">
+
+  <!-- ===================================================================== -->
+  <!-- AUTH VIEW (SIGN IN / CREATE ACCOUNT)                                  -->
+  <!-- ===================================================================== -->
+  <div id="auth-view" class="min-h-screen flex flex-col justify-center items-center px-4 py-10">
+    <div class="w-full max-w-md">
+      <!-- Editorial Header -->
+      <div class="text-center mb-7">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-forest-soft text-forest border border-[#C6DDD0] mb-3">
+          ZCOER · Dept. of AIML
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-charcoal tracking-tight">
+          Academic Performance Predictor
+        </h1>
+        <p class="text-sm text-coolgray mt-2">
+          Forecast Sem 1 ETE marks and generate a targeted unit-by-unit study plan.
+        </p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="editorial-card p-6 sm:p-8">
+        <!-- Pill Toggle -->
+        <div class="grid grid-cols-2 p-1 rounded-[12px] bg-[#F3F4F6] border border-[#E5E7EB] mb-6" role="tablist">
+          <button
+            id="tab-signin-btn"
+            type="button"
+            onclick="switchAuthMode('signin')"
+            class="py-2 text-sm font-semibold rounded-[9px] transition-all bg-forest text-white shadow-sm"
+          >
+            Sign In
+          </button>
+          <button
+            id="tab-signup-btn"
+            type="button"
+            onclick="switchAuthMode('signup')"
+            class="py-2 text-sm font-semibold rounded-[9px] transition-all text-coolgray hover:text-charcoal"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <!-- Alert Message -->
+        <div id="auth-alert" class="hidden mb-4 px-3.5 py-2.5 rounded-[10px] text-xs font-medium"></div>
+
+        <!-- Sign In Form -->
+        <form id="signin-form" class="space-y-4">
+          <div>
+            <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+              Username
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="Enter your username"
+              class="editorial-input w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+              Password
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              class="editorial-input w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <button id="login-submit-btn" type="submit" class="btn-forest w-full py-2.5 px-4 text-sm">
+            Sign In
+          </button>
+        </form>
+
+        <!-- Create Account Form -->
+        <form id="signup-form" class="hidden space-y-4">
+          <div>
+            <label for="signup-fullname" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+              Full Name
+            </label>
+            <input
+              id="signup-fullname"
+              type="text"
+              required
+              placeholder="e.g. Pratik Kendre"
+              class="editorial-input w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="signup-rollno" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+                Roll Number
+              </label>
+              <input
+                id="signup-rollno"
+                type="text"
+                required
+                placeholder="e.g. AM2135"
+                class="editorial-input w-full px-3.5 py-2.5 text-sm uppercase"
+              />
+            </div>
+            <div>
+              <label for="signup-username" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+                Username
+              </label>
+              <input
+                id="signup-username"
+                type="text"
+                required
+                placeholder="e.g. pratik"
+                class="editorial-input w-full px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="signup-password" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+              Password
+            </label>
+            <input
+              id="signup-password"
+              type="password"
+              required
+              minlength="4"
+              placeholder="Minimum 4 characters"
+              class="editorial-input w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <button id="signup-submit-btn" type="submit" class="btn-forest w-full py-2.5 px-4 text-sm">
+            Create Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGGED-IN DASHBOARD                                                   -->
+  <!-- ===================================================================== -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Navbar (Deep Slate #1E293B) -->
+    <header class="bg-slatebar text-white border-b border-[#334155]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Left Branding -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-[10px] bg-forest flex items-center justify-center font-extrabold text-sm tracking-tight border border-[#2D6A4F]">
+            ZA
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm sm:text-base tracking-tight text-white">ZCOER AIML</span>
+              <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-slate-200">
+                Sem 1 ETE
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 leading-tight">Academic Performance Prediction System</p>
+          </div>
+        </div>
+
+        <!-- Right Profile & Logout -->
+        <div class="flex items-center gap-3 ml-auto">
+          <div class="flex items-center gap-2.5">
+            <div
+              id="nav-avatar"
+              class="w-9 h-9 rounded-full bg-forest text-white flex items-center justify-center text-xs font-bold border border-white/25 shrink-0"
+            >
+              PK
+            </div>
+            <div class="text-right sm:text-left leading-tight">
+              <div id="nav-fullname" class="text-sm font-semibold text-white">Student Name</div>
+              <div id="nav-rollno" class="text-xs text-slate-300 font-medium">AM2135</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="logout()"
+            class="ml-1 px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-slate-100 bg-white/10 hover:bg-white/20 border border-white/15 transition-colors"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+
+      <!-- 2-Tab Pill Switcher -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div class="inline-flex p-1 rounded-[12px] bg-[#FFFFFF] border border-[#E5E7EB] shadow-sm self-start">
+          <button
+            id="nav-tab-predictor"
+            type="button"
+            onclick="switchDashboardTab('predictor')"
+            class="px-4 py-2 rounded-[9px] text-sm font-semibold transition-all bg-forest text-white"
+          >
+            Predictor &amp; Study Plan
+          </button>
+          <button
+            id="nav-tab-analytics"
+            type="button"
+            onclick="switchDashboardTab('analytics')"
+            class="px-4 py-2 rounded-[9px] text-sm font-semibold transition-all text-coolgray hover:text-charcoal"
+          >
+            4-Year Analytics
+          </button>
+        </div>
+
+        <p class="text-xs text-coolgray">
+          Model: <span class="font-semibold text-charcoal">Random Forest Regressor</span> · Dataset: 2022–2025 (1,200 records)
+        </p>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: PREDICTOR & STUDY PLAN                                     -->
+      <!-- ================================================================= -->
+      <section id="tab-predictor" class="space-y-6 fade-in">
+
+        <!-- Target Goal & Study Hours Input Section -->
+        <div class="editorial-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 mb-5 border-b border-[#E5E7EB]">
+            <div>
+              <h2 class="text-lg font-bold text-charcoal">Study Hours &amp; Target Goal</h2>
+              <p class="text-xs sm:text-sm text-coolgray mt-0.5">
+                Adjust weekly study hours per unit (0–15 hrs) to forecast ETE marks out of 60 per subject.
+              </p>
+            </div>
+            <div class="w-full sm:w-64">
+              <label for="target-goal" class="block text-xs font-semibold uppercase tracking-wider text-coolgray mb-1.5">
+                Target Goal
+              </label>
+              <select id="target-goal" class="editorial-input w-full px-3.5 py-2.5 text-sm font-semibold">
+                <option value="auto" selected>Auto (Adaptive Based on Marks)</option>
+                <option value="24">Pass (24/60)</option>
+                <option value="36">First Class (36/60)</option>
+                <option value="45">Distinction (45/60)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 3 Subject Cards -->
+          <div id="subject-sliders-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Action Bar -->
+          <div class="mt-6 pt-5 border-t border-[#E5E7EB] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div id="predict-error" class="hidden text-xs font-semibold text-terracotta"></div>
+            <button
+              id="predict-btn"
+              type="button"
+              onclick="runPrediction()"
+              class="btn-forest w-full sm:w-auto sm:ml-auto px-6 py-3 text-sm font-bold shadow-sm"
+            >
+              Predict Score &amp; Generate Study Plan
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Section (Hidden until submit) -->
+        <div id="results-section" class="hidden space-y-6 fade-in">
+
+          <!-- 1. Three KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="editorial-card p-5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-coolgray">Total ETE</div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpi-total" class="text-3xl font-extrabold text-charcoal">--</span>
+                <span class="text-sm font-semibold text-coolgray">/ 180</span>
+              </div>
+              <p class="text-xs text-coolgray mt-1.5">Combined Semester 1 score</p>
+            </div>
+
+            <div class="editorial-card p-5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-coolgray">Overall %</div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpi-pct" class="text-3xl font-extrabold text-charcoal">--%</span>
+              </div>
+              <p id="kpi-status-sub" class="text-xs font-medium text-forest mt-1.5">--</p>
+            </div>
+
+            <div class="editorial-card p-5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-coolgray">Predicted Backlogs</div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpi-backlogs" class="text-3xl font-extrabold text-charcoal">--</span>
+                <span class="text-sm font-semibold text-coolgray">/ 3</span>
+              </div>
+              <p id="kpi-backlogs-sub" class="text-xs text-coolgray mt-1.5">Subjects below 24/60</p>
+            </div>
+          </div>
+
+          <!-- 2. Subject Breakdown Cards -->
+          <div>
+            <h3 class="text-base font-bold text-charcoal mb-3">Subject Breakdown</h3>
+            <div id="subject-breakdown-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 3. Actionable Study Plan Cards -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-base font-bold text-charcoal">
+                Actionable What-If Study Plan
+                <span id="plan-target-label" class="text-sm font-medium text-coolgray ml-1"></span>
+              </h3>
+              <span id="plan-total-extra-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full bg-terracotta-soft text-terracotta border border-[#F2D0C3]"></span>
+            </div>
+            <div id="study-plan-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- My Progress (Saved History) -->
+        <div class="editorial-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-charcoal">My Progress (Saved History)</h3>
+              <p class="text-xs text-coolgray mt-0.5">Your last 10 predictions with score delta vs. previous attempt.</p>
+            </div>
+            <span id="history-count-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F3F4F6] text-coolgray border border-[#E5E7EB]">
+              0 records
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#E5E7EB] text-[11px] font-semibold uppercase tracking-wider text-coolgray">
+                  <th class="py-2.5 pr-4">Date</th>
+                  <th class="py-2.5 pr-4">Target Goal</th>
+                  <th class="py-2.5 pr-4 text-right">Math 1</th>
+                  <th class="py-2.5 pr-4 text-right">PSLB</th>
+                  <th class="py-2.5 pr-4 text-right">BEE</th>
+                  <th class="py-2.5 pr-4 text-right">Total (/180)</th>
+                  <th class="py-2.5 pr-4 text-right">Delta</th>
+                  <th class="py-2.5 text-right">Backlogs</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody" class="divide-y divide-[#F3F4F6] text-sm">
+                <tr>
+                  <td colspan="8" class="py-6 text-center text-xs text-coolgray">Loading saved predictions...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: 4-YEAR ANALYTICS (2022–2025)                               -->
+      <!-- ================================================================= -->
+      <section id="tab-analytics" class="hidden space-y-6 fade-in">
+
+        <!-- Two Chart.js Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="editorial-card p-5 sm:p-6">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-charcoal">Average ETE by Subject</h3>
+              <p class="text-xs text-coolgray mt-0.5">Mean score out of 60 across 2022–2025 cohorts</p>
+            </div>
+            <div class="relative h-64">
+              <canvas id="subjectBarChart"></canvas>
+            </div>
+          </div>
+
+          <div class="editorial-card p-5 sm:p-6">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-charcoal">Year-wise Average ETE Trend</h3>
+              <p class="text-xs text-coolgray mt-0.5">Cohort progression across Math 1, PSLB, and BEE (2022–2025)</p>
+            </div>
+            <div class="relative h-64">
+              <canvas id="yearTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Table with Batch Year Filter -->
+        <div class="editorial-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-4 border-b border-[#E5E7EB]">
+            <div>
+              <h3 class="text-base font-bold text-charcoal">Cohort Performance Summary (2022–2025)</h3>
+              <p class="text-xs text-coolgray mt-0.5">Pass threshold: 24/60 · Distinction threshold: 45/60</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <label for="analytics-year-filter" class="text-xs font-semibold uppercase tracking-wider text-coolgray">
+                Batch Year
+              </label>
+              <select
+                id="analytics-year-filter"
+                onchange="loadAnalytics(this.value)"
+                class="editorial-input px-3 py-2 text-sm font-semibold"
+              >
+                <option value="All">All</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024">2024</option>
+                <option value="2025">2025</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#E5E7EB] text-[11px] font-semibold uppercase tracking-wider text-coolgray">
+                  <th class="py-2.5 pr-4">Batch Year</th>
+                  <th class="py-2.5 pr-4">Subject</th>
+                  <th class="py-2.5 pr-4 text-right">Students</th>
+                  <th class="py-2.5 pr-4 text-right">Avg ETE (/60)</th>
+                  <th class="py-2.5 pr-4 text-right">Highest</th>
+                  <th class="py-2.5 pr-4 text-right">Lowest</th>
+                  <th class="py-2.5 pr-4 text-right">Pass Rate %</th>
+                  <th class="py-2.5 text-right">Distinction Rate %</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-tbody" class="divide-y divide-[#F3F4F6] text-sm">
+                <tr>
+                  <td colspan="8" class="py-6 text-center text-xs text-coolgray">Loading analytics data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'ete_logged_in_user';
+    const SUBJECTS = [
+      { key: 'Math 1', code: 'ENG-M1', subtitle: 'Engineering Mathematics I' },
+      { key: 'PSLB', code: 'CS-PSLB', subtitle: 'Problem Solving & Logic Building' },
+      { key: 'BEE', code: 'EE-BEE', subtitle: 'Basic Electrical Engineering' }
+    ];
+
+    let currentUser = null;
+    let barChartInstance = null;
+    let lineChartInstance = null;
+    let analyticsLoaded = false;
+
+    // -----------------------------------------------------------------------
+    // INITIALIZATION
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSubjectSliders();
+      attachAuthHandlers();
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.username) {
+            enterDashboard(parsed);
+            return;
+          }
+        } catch (e) {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+      showAuthView();
+    });
+
+    function showAuthView() {
+      document.getElementById('auth-view').classList.remove('hidden');
+      document.getElementById('dashboard-view').classList.add('hidden');
+    }
+
+    function enterDashboard(user) {
+      currentUser = user;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+
+      const initials = (user.full_name || user.username || 'ST')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join('') || 'ST';
+
+      document.getElementById('nav-avatar').textContent = initials;
+      document.getElementById('nav-fullname').textContent = user.full_name;
+      document.getElementById('nav-rollno').textContent = `Roll No: ${user.roll_no}`;
+
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      document.getElementById('target-goal').value = 'auto';
+
+      switchDashboardTab('predictor');
+      loadHistory();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('results-section').classList.add('hidden');
+      document.getElementById('signin-form').reset();
+      hideAuthAlert();
+      showAuthView();
+    }
+
+    // -----------------------------------------------------------------------
+    // AUTH VIEW LOGIC
+    // -----------------------------------------------------------------------
+    function switchAuthMode(mode) {
+      const signinBtn = document.getElementById('tab-signin-btn');
+      const signupBtn = document.getElementById('tab-signup-btn');
+      const signinForm = document.getElementById('signin-form');
+      const signupForm = document.getElementById('signup-form');
+      hideAuthAlert();
+
+      if (mode === 'signin') {
+        signinBtn.className = 'py-2 text-sm font-semibold rounded-[9px] transition-all bg-forest text-white shadow-sm';
+        signupBtn.className = 'py-2 text-sm font-semibold rounded-[9px] transition-all text-coolgray hover:text-charcoal';
+        signinForm.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+      } else {
+        signupBtn.className = 'py-2 text-sm font-semibold rounded-[9px] transition-all bg-forest text-white shadow-sm';
+        signinBtn.className = 'py-2 text-sm font-semibold rounded-[9px] transition-all text-coolgray hover:text-charcoal';
+        signupForm.classList.remove('hidden');
+        signinForm.classList.add('hidden');
+      }
+    }
+
+    function showAuthAlert(message, type = 'error') {
+      const box = document.getElementById('auth-alert');
+      box.textContent = message;
+      box.classList.remove('hidden', 'bg-terracotta-soft', 'text-terracotta', 'border-[#F2D0C3]', 'bg-forest-soft', 'text-forest', 'border-[#C6DDD0]');
+      if (type === 'success') {
+        box.classList.add('bg-forest-soft', 'text-forest', 'border', 'border-[#C6DDD0]');
+      } else {
+        box.classList.add('bg-terracotta-soft', 'text-terracotta', 'border', 'border-[#F2D0C3]');
+      }
+    }
+
+    function hideAuthAlert() {
+      document.getElementById('auth-alert').classList.add('hidden');
+    }
+
+    function attachAuthHandlers() {
+      document.getElementById('signin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAuthAlert();
+        const btn = document.getElementById('login-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+
+        try {
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: document.getElementById('login-username').value.trim(),
+              password: document.getElementById('login-password').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAuthAlert(data.detail || 'Invalid username or password.');
+          } else {
+            enterDashboard(data);
+          }
+        } catch (err) {
+          showAuthAlert('Unable to connect to the server.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+        }
+      });
+
+      document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAuthAlert();
+        const btn = document.getElementById('signup-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Creating account...';
+
+        try {
+          const res = await fetch('/api/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              full_name: document.getElementById('signup-fullname').value.trim(),
+              roll_no: document.getElementById('signup-rollno').value.trim(),
+              username: document.getElementById('signup-username').value.trim(),
+              password: document.getElementById('signup-password').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAuthAlert(data.detail || 'Could not create account.');
+          } else {
+            enterDashboard(data);
+          }
+        } catch (err) {
+          showAuthAlert('Unable to connect to the server.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Create Account';
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // DASHBOARD TABS
+    // -----------------------------------------------------------------------
+    function switchDashboardTab(tab) {
+      const predBtn = document.getElementById('nav-tab-predictor');
+      const analBtn = document.getElementById('nav-tab-analytics');
+      const predSec = document.getElementById('tab-predictor');
+      const analSec = document.getElementById('tab-analytics');
+
+      if (tab === 'predictor') {
+        predBtn.className = 'px-4 py-2 rounded-[9px] text-sm font-semibold transition-all bg-forest text-white';
+        analBtn.className = 'px-4 py-2 rounded-[9px] text-sm font-semibold transition-all text-coolgray hover:text-charcoal';
+        predSec.classList.remove('hidden');
+        analSec.classList.add('hidden');
+      } else {
+        analBtn.className = 'px-4 py-2 rounded-[9px] text-sm font-semibold transition-all bg-forest text-white';
+        predBtn.className = 'px-4 py-2 rounded-[9px] text-sm font-semibold transition-all text-coolgray hover:text-charcoal';
+        analSec.classList.remove('hidden');
+        predSec.classList.add('hidden');
+        if (!analyticsLoaded) {
+          loadAnalytics(document.getElementById('analytics-year-filter').value);
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // SLIDERS & PREDICTION
+    // -----------------------------------------------------------------------
+    function slugify(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+
+    function renderSubjectSliders() {
+      const container = document.getElementById('subject-sliders-grid');
+      container.innerHTML = SUBJECTS.map((subj) => {
+        const slug = slugify(subj.key);
+        const slidersHtml = [1, 2, 3, 4].map((u) => `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="${slug}_u${u}" class="font-semibold text-charcoal">Unit ${u}</label>
+              <span id="${slug}_u${u}_val" class="font-bold text-forest tabular-nums">6.0 hrs</span>
+            </div>
+            <input
+              id="${slug}_u${u}"
+              type="range"
+              min="0"
+              max="15"
+              step="0.5"
+              value="6"
+              oninput="updateSliderValue('${slug}', ${u})"
+              class="unit-slider"
+            />
+          </div>
+        `).join('');
+
+        return `
+          <div class="rounded-[14px] border border-[#E5E7EB] bg-[#FAFAFB] p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 pb-3 mb-4 border-b border-[#E5E7EB]">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-coolgray">${subj.code}</span>
+                  <h3 class="text-base font-bold text-charcoal leading-tight">${subj.key}</h3>
+                  <p class="text-xs text-coolgray mt-0.5">${subj.subtitle}</p>
+                </div>
+                <span id="${slug}_total_hrs" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-[#E5E7EB] text-charcoal whitespace-nowrap tabular-nums">
+                  24.0h total
+                </span>
+              </div>
+              <div class="space-y-4">
+                ${slidersHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSliderValue(slug, unitIndex) {
+      const input = document.getElementById(`${slug}_u${unitIndex}`);
+      const val = parseFloat(input.value);
+      document.getElementById(`${slug}_u${unitIndex}_val`).textContent = `${val.toFixed(1)} hrs`;
+
+      let total = 0;
+      for (let u = 1; u <= 4; u++) {
+        total += parseFloat(document.getElementById(`${slug}_u${u}`).value);
+      }
+      document.getElementById(`${slug}_total_hrs`).textContent = `${total.toFixed(1)}h total`;
+    }
+
+    function collectInputs() {
+      const inputs = {};
+      SUBJECTS.forEach((subj) => {
+        const slug = slugify(subj.key);
+        inputs[subj.key] = [1, 2, 3, 4].map((u) => parseFloat(document.getElementById(`${slug}_u${u}`).value));
+      });
+      return inputs;
+    }
+
+    async function runPrediction() {
+      if (!currentUser) return;
+      const btn = document.getElementById('predict-btn');
+      const errBox = document.getElementById('predict-error');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Running Prediction...';
+
+      const rawGoal = document.getElementById('target-goal').value;
+      const targetScore = rawGoal === 'auto' ? 'auto' : parseFloat(rawGoal);
+      const inputs = collectInputs();
+
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: currentUser.username,
+            target_score: targetScore,
+            inputs,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errBox.textContent = data.detail || 'Prediction failed.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        renderPredictionResults(data);
+        loadHistory();
+      } catch (err) {
+        errBox.textContent = 'Server error while running prediction.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Predict Score & Generate Study Plan';
+      }
+    }
+
+    function getStatusBadgeStyle(status) {
+      switch (status) {
+        case 'Distinction':
+          return { pillBg: '#ECF3EF', pillText: '#1B4332', barColor: '#1B4332' };
+        case 'First Class':
+          return { pillBg: '#F1F5F9', pillText: '#1E293B', barColor: '#1E293B' };
+        case 'Pass':
+          return { pillBg: '#FEF3C7', pillText: '#92400E', barColor: '#B45309' };
+        default:
+          return { pillBg: '#FDF2EE', pillText: '#C85A32', barColor: '#C85A32' };
+      }
+    }
+
+    function renderPredictionResults(data) {
+      const section = document.getElementById('results-section');
+      section.classList.remove('hidden');
+
+      // 1. KPIs
+      document.getElementById('kpi-total').textContent = data.total_score.toFixed(1);
+      document.getElementById('kpi-pct').textContent = `${data.overall_percentage.toFixed(1)}%`;
+      document.getElementById('kpi-status-sub').textContent = `Standing: ${data.overall_status}`;
+
+      const backlogsEl = document.getElementById('kpi-backlogs');
+      const backlogsSub = document.getElementById('kpi-backlogs-sub');
+      backlogsEl.textContent = data.backlogs;
+      if (data.backlogs > 0) {
+        backlogsEl.className = 'text-3xl font-extrabold text-terracotta';
+        backlogsSub.textContent = 'Immediate attention needed (< 24/60)';
+        backlogsSub.className = 'text-xs font-medium text-terracotta mt-1.5';
+      } else {
+        backlogsEl.className = 'text-3xl font-extrabold text-forest';
+        backlogsSub.textContent = 'All clear — no subjects below 24/60';
+        backlogsSub.className = 'text-xs font-medium text-forest mt-1.5';
+      }
+
+      // 2. Subject Breakdown Cards
+      const breakdownGrid = document.getElementById('subject-breakdown-grid');
+      breakdownGrid.innerHTML = SUBJECTS.map((subj) => {
+        const item = data.subjects[subj.key];
+        const style = getStatusBadgeStyle(item.status);
+        const pctWidth = Math.max(0, Math.min(100, item.percentage));
+
+        return `
+          <div class="editorial-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-coolgray">${subj.code}</div>
+                <h4 class="text-base font-bold text-charcoal">${subj.key}</h4>
+              </div>
+              <span
+                class="px-2.5 py-1 rounded-full text-xs font-bold"
+                style="background-color: ${style.pillBg}; color: ${style.pillText};"
+              >
+                ${item.status}
+              </span>
+            </div>
+
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-2xl font-extrabold text-charcoal tabular-nums">
+                ${item.score.toFixed(1)} <span class="text-xs font-semibold text-coolgray">/ 60</span>
+              </div>
+              <span class="text-xs font-bold text-coolgray tabular-nums">${item.percentage.toFixed(0)}%</span>
+            </div>
+
+            <div class="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden mb-3.5">
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                style="width: ${pctWidth}%; background-color: ${style.barColor};"
+              ></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-2.5 border-t border-[#F3F4F6]">
+              <span class="text-coolgray">Logged: <strong class="text-charcoal">${item.logged_hours.toFixed(1)} hrs</strong></span>
+              <span class="px-2 py-0.5 rounded-[6px] bg-[#F3F4F6] text-charcoal font-semibold">
+                Weakest: ${item.weakest_unit} (${item.weakest_unit_hours.toFixed(1)}h)
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Actionable Study Plan Cards
+      document.getElementById('plan-target-label').textContent = `— Target: ${data.target_goal}`;
+      const extraBadge = document.getElementById('plan-total-extra-badge');
+      if (data.total_extra_hours > 0) {
+        extraBadge.textContent = `Total Extra Study Needed: +${data.total_extra_hours.toFixed(0)}h`;
+        extraBadge.classList.remove('hidden');
+      } else {
+        extraBadge.classList.add('hidden');
+      }
+
+      const planGrid = document.getElementById('study-plan-grid');
+      planGrid.innerHTML = SUBJECTS.map((subj) => {
+        const curr = data.subjects[subj.key].score;
+        const plan = data.study_plan[subj.key];
+        const targetLabelHtml = `<div class="text-[11px] font-semibold text-coolgray mb-2">Target: <span class="text-charcoal">${escapeHtml(plan.subject_target_label)}</span></div>`;
+
+        if (plan.on_track) {
+          return `
+            <div class="editorial-card p-5 border-l-4 border-l-forest">
+              <div class="flex items-center justify-between mb-1.5">
+                <h4 class="text-sm font-bold text-charcoal">${subj.key}</h4>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-forest-soft text-forest">
+                  On Track
+                </span>
+              </div>
+              ${targetLabelHtml}
+              <p class="text-xs text-coolgray leading-relaxed">
+                Projected at <strong class="text-charcoal">${curr.toFixed(1)} / 60</strong>, which already meets your target of ${plan.subject_target_score}/60. No extra hours required.
+              </p>
+            </div>
+          `;
+        }
+
+        const unitBadges = plan.added_hours
+          .map((hrs, idx) => hrs > 0
+            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-[8px] text-xs font-semibold bg-[#F8F9FA] text-charcoal border border-[#E5E7EB]">Unit ${idx + 1}: +${hrs.toFixed(0)}h</span>`
+            : ''
+          )
+          .join('');
+
+        const capNote = !plan.reachable
+          ? `<p class="text-[11px] text-terracotta font-medium mt-2.5">Max 15h/unit cap reached — projected ${plan.projected_score.toFixed(1)}/60.</p>`
+          : '';
+
+        return `
+          <div class="editorial-card p-5 border-l-4 border-l-terracotta">
+            <div class="flex items-center justify-between mb-1.5">
+              <h4 class="text-sm font-bold text-charcoal">${subj.key}</h4>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-terracotta-soft text-terracotta">
+                +${plan.extra_total.toFixed(0)} hrs
+              </span>
+            </div>
+            ${targetLabelHtml}
+            <p class="text-xs text-coolgray mb-3">
+              From <strong class="text-charcoal">${curr.toFixed(1)}</strong> to projected
+              <strong class="text-forest">${plan.projected_score.toFixed(1)} / 60</strong>:
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              ${unitBadges}
+            </div>
+            ${capNote}
+          </div>
+        `;
+      }).join('');
+
+      section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // -----------------------------------------------------------------------
+    // SAVED HISTORY
+    // -----------------------------------------------------------------------
+    async function loadHistory() {
+      if (!currentUser) return;
+      const tbody = document.getElementById('history-tbody');
+      const countPill = document.getElementById('history-count-pill');
+
+      try {
+        const res = await fetch(`/api/history/${encodeURIComponent(currentUser.username)}`);
+        const data = await res.json();
+        const rows = data.history || [];
+        countPill.textContent = `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-6 text-center text-xs text-coolgray">
+                No saved predictions yet. Run your first prediction above to start tracking progress.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r) => {
+          let deltaBadge = '<span class="text-xs text-coolgray font-medium">—</span>';
+          if (r.delta !== null && r.delta !== undefined) {
+            if (r.delta > 0) {
+              deltaBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-forest-soft text-forest tabular-nums">+${r.delta.toFixed(1)}</span>`;
+            } else if (r.delta < 0) {
+              deltaBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-terracotta-soft text-terracotta tabular-nums">${r.delta.toFixed(1)}</span>`;
+            } else {
+              deltaBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-[#F3F4F6] text-coolgray tabular-nums">0.0</span>`;
+            }
+          }
+
+          const backlogHtml = r.backlogs > 0
+            ? `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-terracotta-soft text-terracotta">${r.backlogs}</span>`
+            : `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-forest-soft text-forest">0</span>`;
+
+          return `
+            <tr class="hover:bg-[#F8F9FA] transition-colors">
+              <td class="py-3 pr-4 text-xs text-coolgray whitespace-nowrap">${escapeHtml(r.timestamp)}</td>
+              <td class="py-3 pr-4 text-xs font-semibold text-charcoal whitespace-nowrap">${escapeHtml(r.target_goal)}</td>
+              <td class="py-3 pr-4 text-right font-medium text-charcoal tabular-nums">${Number(r.math_score).toFixed(1)}</td>
+              <td class="py-3 pr-4 text-right font-medium text-charcoal tabular-nums">${Number(r.pslb_score).toFixed(1)}</td>
+              <td class="py-3 pr-4 text-right font-medium text-charcoal tabular-nums">${Number(r.bee_score).toFixed(1)}</td>
+              <td class="py-3 pr-4 text-right font-bold text-charcoal tabular-nums">${Number(r.total_score).toFixed(1)}</td>
+              <td class="py-3 pr-4 text-right">${deltaBadge}</td>
+              <td class="py-3 text-right">${backlogHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-6 text-center text-xs text-terracotta">Failed to load prediction history.</td>
+          </tr>
+        `;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4-YEAR ANALYTICS (CHART.JS + FILTERABLE TABLE)
+    // -----------------------------------------------------------------------
+    async function loadAnalytics(year = 'All') {
+      const tbody = document.getElementById('analytics-tbody');
+      try {
+        const res = await fetch(`/api/analytics?year=${encodeURIComponent(year)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-terracotta">${escapeHtml(data.detail || 'Error loading analytics.')}</td></tr>`;
+          return;
+        }
+
+        if (!analyticsLoaded) {
+          renderAnalyticsCharts(data.subject_averages, data.year_trend);
+          analyticsLoaded = true;
+        }
+
+        const rows = data.summary_table || [];
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-coolgray">No records found for selected year.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map((row) => `
+          <tr class="hover:bg-[#F8F9FA] transition-colors">
+            <td class="py-3 pr-4 font-semibold text-charcoal">${row.batch_year}</td>
+            <td class="py-3 pr-4 font-bold text-forest">${escapeHtml(row.subject)}</td>
+            <td class="py-3 pr-4 text-right text-coolgray tabular-nums">${row.students}</td>
+            <td class="py-3 pr-4 text-right font-bold text-charcoal tabular-nums">${row.avg_ete.toFixed(1)}</td>
+            <td class="py-3 pr-4 text-right text-charcoal tabular-nums">${row.highest}</td>
+            <td class="py-3 pr-4 text-right text-coolgray tabular-nums">${row.lowest}</td>
+            <td class="py-3 pr-4 text-right font-semibold text-forest tabular-nums">${row.pass_rate.toFixed(1)}%</td>
+            <td class="py-3 text-right font-semibold text-slatebar tabular-nums">${row.distinction_rate.toFixed(1)}%</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-terracotta">Unable to load analytics data.</td></tr>`;
+      }
+    }
+
+    function renderAnalyticsCharts(subjectAverages, yearTrend) {
+      Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+      Chart.defaults.color = '#4B5563';
+
+      const labels = ['Math 1', 'PSLB', 'BEE'];
+      const avgValues = labels.map((s) => subjectAverages[s] || 0);
+
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(document.getElementById('subjectBarChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Average ETE (/60)',
+            data: avgValues,
+            backgroundColor: ['#1B4332', '#1E293B', '#C85A32'],
+            borderRadius: 8,
+            barThickness: 44,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1E293B',
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 60,
+              grid: { color: '#F3F4F6' },
+              border: { display: false },
+            },
+            x: {
+              grid: { display: false },
+              border: { display: false },
+            },
+          },
+        },
+      });
+
+      if (lineChartInstance) lineChartInstance.destroy();
+      lineChartInstance = new Chart(document.getElementById('yearTrendChart'), {
+        type: 'line',
+        data: {
+          labels: yearTrend.years,
+          datasets: [
+            {
+              label: 'Math 1',
+              data: yearTrend.series['Math 1'],
+              borderColor: '#1B4332',
+              backgroundColor: '#1B4332',
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+            },
+            {
+              label: 'PSLB',
+              data: yearTrend.series['PSLB'],
+              borderColor: '#1E293B',
+              backgroundColor: '#1E293B',
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+            },
+            {
+              label: 'BEE',
+              data: yearTrend.series['BEE'],
+              borderColor: '#C85A32',
+              backgroundColor: '#C85A32',
+              borderWidth: 2.5,
+              tension: 0.25,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                padding: 16,
+              },
+            },
+            tooltip: {
+              backgroundColor: '#1E293B',
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            y: {
+              suggestedMin: 20,
+              suggestedMax: 45,
+              grid: { color: '#F3F4F6' },
+              border: { display: false },
+            },
+            x: {
+              grid: { display: false },
+              border: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
